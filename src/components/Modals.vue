@@ -1,5 +1,5 @@
 <script setup>
-import { CgfrModalCookies, CgfrModalTheme } from '@ignf/cartes.gouv.fr-vue-components'
+import { CgfrModalTheme } from '@ignf/cartes.gouv.fr-vue-components'
 </script>
 
 <template>
@@ -7,6 +7,5 @@ import { CgfrModalCookies, CgfrModalTheme } from '@ignf/cartes.gouv.fr-vue-compo
     class="fr-container fr-container--fluid fr-container-md"
   >
     <CgfrModalTheme />
-    <CgfrModalCookies />
   </div>
 </template>
