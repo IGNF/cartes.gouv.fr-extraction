@@ -5,6 +5,7 @@ import { getBaseUrl } from '@/config/configService'
 import MyExtractions from '@/views/MyExtraction/MyExtractionsWithHistory.vue'
 import HomePage from '@/views/HomePage.vue'
 import CreateExtraction from '@/views/CreateExtraction/CreateExtraction.vue'
+import { CgfrNotFound } from '@ignf/cartes.gouv.fr-vue-components'
 
 const MAIN_TITLE = 'Extraire une donnée | cartes.gouv.fr'
 
@@ -56,6 +57,21 @@ const routes = [
   {
     path: '/logout',
     redirect: { name: 'extraction' },
+  },
+  {
+    // Toute route inconnue sous la base URL affiche la page 404
+    // (le header et le footer sont fournis par le layout Index.vue)
+    path: '/:pathMatch(.*)*',
+    name: 'not-found',
+    component: CgfrNotFound,
+    // Fonction évaluée à la navigation, donc après initializeConfig().
+    // cartes.gouv.fr est servi sur le même domaine que l'application
+    // (même convention que Alerts.vue et authentification-options.ts).
+    props: () => ({
+      baseUrl: window.location.origin,
+      homeUrl: getBaseUrl(),
+    }),
+    meta: { title: 'Page non trouvée' },
   },
 ]
 
