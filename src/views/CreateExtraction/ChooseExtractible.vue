@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { useNormalizeString } from '@/composables/utils'
+import { formatCreationDate, useNormalizeString } from '@/composables/formatUtils'
 import type { Extractible } from '@/types/extractibles.types';
 
 const props = defineProps<{
@@ -17,7 +17,11 @@ const headerRows = [
 
 const rows = computed(() => {
     if (!props.extractibles) return []
-    let ret =  props.extractibles.filter(o => useNormalizeString(o.name).includes(useNormalizeString(searchedString.value))).map(o => ({ ...o, id: o.name + '_' + o.creation }))
+    let ret =  props.extractibles.filter(o => useNormalizeString(o.name).includes(useNormalizeString(searchedString.value))).map(o => ({
+        ...o,
+        id: o.name + '_' + o.creation,
+        creation: formatCreationDate(o.creation)
+    }))
     // supprime la sélection si elle n'est plus dans les résultats filtrés
     if (!ret.some(o => o.id === selectedRow.value)) { selectedRow.value = "" }
 
