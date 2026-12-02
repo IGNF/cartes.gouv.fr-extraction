@@ -5,8 +5,9 @@ import { createAuth } from "authentification-vue-oidc";
 
 import App from "./App.vue";
 import createAppRouter from "./router/index";
-import { initializeConfig, isProduction } from "./config/configService";
+import { getRuntimeConfig, initializeConfig, isProduction } from "./config/configService";
 import { createAuthOptions } from "./config/authentification-options";
+import { initAnalytics } from "./features/analytics";
 
 import "@gouvfr/dsfr/dist/dsfr.min.css";
 import "@gouvfr/dsfr/dist/utility/icons/icons.min.css";
@@ -44,6 +45,11 @@ async function bootstrap() {
     app.use(router);
     await router.isReady();
     app.mount("#app");
+
+    // une fois l'application montée, chargement de la mesure d'audience (Matomo + Eulerian)
+    initAnalytics(router, getRuntimeConfig()).catch((analyticsError) => {
+      console.error('[Analytics] Échec de l\'initialisation :', analyticsError);
+    });
   } catch (error) {
     console.error('[Bootstrap] Échec de l\'initialisation de l\'application :', error);
     // Affichage de l'erreur à l'utilisateur
