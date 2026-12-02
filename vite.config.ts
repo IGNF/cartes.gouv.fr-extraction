@@ -47,7 +47,7 @@ export default defineConfig({
     }),
   ],
   base: process.env.BASE_URL || "/extraire-une-donnee/",
-  envPrefix: ["VITE_", "IAM_", "ALERTS_"],
+  envPrefix: ["VITE_", "IAM_", "ALERTS_", "ANALYTICS_"],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
