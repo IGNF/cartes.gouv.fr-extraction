@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { useGetJobs } from '@/composables/Extractions/Requests/gpfRequests';
 import { useRouter } from 'vue-router';
-import { useNormalizeString } from '@/composables/utils';
+import { useNormalizeString } from '@/composables/formatUtils';
 import type { Extraction, ExtractionJob } from '@/types/my-extractions.types';
 import ExtractionListElement from './ExtractionListElement.vue';
 import { useStartNewExtraction } from '@/composables/Extractions/Requests/useExtraction.js';
