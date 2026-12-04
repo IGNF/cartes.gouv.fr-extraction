@@ -68,7 +68,15 @@ function handleExtractionSuccess() {
 </script>
 <template>
   <div class="fr-container">
-    <h1>Créer une nouvelle extraction</h1>
+    <h1>
+      Créer une nouvelle extraction
+      <DsfrBadge
+        label="BETA"
+        type="success"
+        no-icon
+        style="vertical-align: middle;"
+      />
+    </h1>
     <DsfrStepper
       :steps="[
         'Sélectionner une zone',
