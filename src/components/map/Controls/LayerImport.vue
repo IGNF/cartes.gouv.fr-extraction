@@ -42,6 +42,16 @@ const map = computed(() => mapStore.getMapRef(props.mapId))
 const handleAddVectorLayer = (event) => createExtractionStore.handleAddVectorLayer(() => map.value?.value, event.layer)
 const layerImport = ref(new LayerImport(props.layerImportOptions));
 
+// Contournement : geopf-extensions-openlayers ne propose pas d'option pour
+// personnaliser l'infobulle du bouton. Celle-ci est l'attribut `aria-label`
+// (affiché en CSS au survol via `content: attr(aria-label)`), codé en dur à
+// "Ouvrir l'import de couches" dans LayerImportDOM._createShowImportPictoElement.
+// Le bouton étant créé dès le constructeur et exposé via la propriété interne
+// `_showImportButton`, on surcharge l'attribut ici.
+// ⚠️ Propriété privée de la librairie : à vérifier lors des montées de version
+// (à remplacer par une option dédiée si elle est ajoutée à la librairie).
+layerImport.value._showImportButton?.setAttribute('aria-label', 'Importer une emprise');
+
 const handleMapboxAdded = (event) => {
   log.debug('MapBox layer added:', event);
 };

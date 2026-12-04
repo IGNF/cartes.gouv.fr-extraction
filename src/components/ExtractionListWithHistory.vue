@@ -97,7 +97,16 @@ defineExpose({ refresh: fetchJobs })
 <template>
     <div class="fr-grid-row fr-mb-10v w-100">
         <div class="fr-grid-row">
-            <h2 class="fr-mr-2v">Extractions</h2><span class="fr-badge">{{ jobs.length }}</span>
+            <h2 class="fr-mr-2v">
+                Extractions 
+                <DsfrBadge
+                  label="BETA"
+                  type="success"
+                  no-icon
+                  style="vertical-align: middle;"
+                />
+            </h2>
+            <span class="fr-badge">{{ jobs.length }}</span>
         </div>
         <DsfrButton class="fr-ml-auto" icon="fr-icon-add-line" icon-right @click="startNewExtraction">
             Créer une extraction

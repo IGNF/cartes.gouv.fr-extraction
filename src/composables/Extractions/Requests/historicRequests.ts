@@ -137,25 +137,42 @@ export async function useGetHistoricDocumentList(): Promise<HistoricContentWithD
     }
 
     try {
-        const query = new URLSearchParams({
-            labels: 'cartes.gouv.fr-extraction',
-        })
+        // L'API Entrepôt pagine les listes (10 éléments par défaut) : on parcourt toutes les pages.
+        // Le total est fourni par l'en-tête Content-Range ("début-fin/total") quand il est exposé.
+        const limit = 50
+        const maxPages = 100 // garde-fou si l'API ignorait le paramètre page
+        const documents: DocumentListItem[] = []
+        let total = Infinity
 
-        const listResponse = await authFetch(`${documentsApiBase}/users/me/documents?${query.toString()}`, {
-            method: 'GET',
-        })
+        for (let page = 1; page <= maxPages && documents.length < total; page++) {
+            const query = new URLSearchParams({
+                labels: 'cartes.gouv.fr-extraction',
+                page: page.toString(),
+                limit: limit.toString(),
+            })
 
-        if (!listResponse.ok) {
-            if (listResponse.status === 404) {
-                console.warn('Documents d\'historique non trouvés.')
-                return []
+            const listResponse = await authFetch(`${documentsApiBase}/users/me/documents?${query.toString()}`, {
+                method: 'GET',
+            })
+
+            if (!listResponse.ok) {
+                if (listResponse.status === 404) {
+                    console.warn('Documents d\'historique non trouvés.')
+                    break
+                }
+                throw new Error(`Erreur lors de la récupération de la liste des documents: ${listResponse.status}`)
             }
-            throw new Error(`Erreur lors de la récupération de la liste des documents: ${listResponse.status}`)
+
+            const batch: DocumentListItem[] = await listResponse.json()
+            if (batch.length === 0) break
+            documents.push(...batch)
+
+            const rangeTotal = listResponse.headers.get('content-range')?.match(/\/(\d+)$/)?.[1]
+            if (rangeTotal !== undefined) total = Number(rangeTotal)
         }
 
-        const documents: DocumentListItem[] = await listResponse.json()
-
-        return await Promise.all(
+        // allSettled : un document illisible ne doit pas faire disparaître toute la liste.
+        const results = await Promise.allSettled(
             documents.map(async (document) => {
                 const contentResponse = await authFetch(
                     `${documentsApiBase}/users/me/documents/${document._id}/file`,
@@ -180,6 +197,12 @@ export async function useGetHistoricDocumentList(): Promise<HistoricContentWithD
                 return { ...content, documentID: document._id } as HistoricContentWithDocumentID
             })
         )
+
+        return results.flatMap((result) => {
+            if (result.status === 'fulfilled') return [result.value]
+            console.error('Document d\'historique ignoré :', result.reason)
+            return []
+        })
     } catch (error: unknown) {
         console.error('Erreur lors de la récupération des documents d\'historique :', error)
         throw error

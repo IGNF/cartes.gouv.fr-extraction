@@ -7,6 +7,7 @@ import background800 from '@/assets/images/publish/background-800.webp';
 import background1200 from '@/assets/images/publish/background-1200.webp';
 import background1600 from '@/assets/images/publish/background-1600.webp';
 import background2160 from '@/assets/images/publish/background-2160.webp';
+import { DsfrBadge } from '@gouvminint/vue-dsfr';
 
 const { isAuthenticated, status, login } = useAuth();
 const pending = ref(false);
@@ -48,6 +49,12 @@ const onConnect = async () => {
 				<span class="extraction-icon" aria-hidden="true" />
 			</div>
 			<div>
+				<DsfrBadge
+					label="BETA"
+					type="success"
+					no-icon
+					class="fr-mb-4v"
+				/>
 				<h1>
 					Extraire une donnée
 				</h1>
