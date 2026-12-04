@@ -44,6 +44,7 @@ declare module 'vue' {
     Modals: typeof import('./components/Modals.vue')['default']
     MyExtractionSkeleton: typeof import('./components/template-grid/MyExtractionSkeleton.vue')['default']
     NameExtractionModal: typeof import('./components/Modals/NameExtractionModal.vue')['default']
+    NoExtentModal: typeof import('./components/Modals/NoExtentModal.vue')['default']
     Patience: typeof import('./components/utils/Patience.vue')['default']
     RelaunchModal: typeof import('./components/Modals/RelaunchModal.vue')['default']
     RequestBuilder: typeof import('./components/requestBuilder/RequestBuilder.vue')['default']

@@ -7,6 +7,7 @@ import ChooseSqlParams from './ChooseSqlParams.vue';
 import type { Extractible, ExtractionRequestBody } from '@/types/extractibles.types';
 import NameExtractionModal from '@/components/Modals/NameExtractionModal.vue';
 import SuccessModal from '@/components/Modals/SuccessModal.vue';
+import NoExtentModal from '@/components/Modals/NoExtentModal.vue';
 import { onMounted } from 'vue'
 import { useCreateExtractionStore } from '@/stores/createExtractionStore'
 import { filterExtractiblesByLayerIntersection } from '@/composables/layerUtils'
@@ -43,6 +44,7 @@ const selectedExtractible = ref<Extractible | null>(null)
 const request = ref<ExtractionRequestBody | undefined>(undefined)
 const nameExtractionModalRef = ref<InstanceType<typeof NameExtractionModal> | null>(null)
 const successModalRef = ref<InstanceType<typeof SuccessModal> | null>(null)
+const noExtentModalRef = ref<InstanceType<typeof NoExtentModal> | null>(null)
 
 // Restaurer l'état de l'extraction à partir du store avant le montage du composant
 // Permet de gérer l'affichage lorsqu'on relance une extraction depuis l'historique
@@ -61,6 +63,15 @@ onBeforeMount(async () => {
     currentStep.value = 3
   }
 })
+
+// À l'étape 1, sans emprise, on demande confirmation avant de passer à l'étape suivante
+function goToNextStep() {
+  if (currentStep.value === 1 && !createExtractionStore.extent) {
+    noExtentModalRef.value?.openModal()
+    return
+  }
+  currentStep.value++
+}
 
 function handleExtractionSuccess() {
   successModalRef.value?.openModal()
@@ -107,7 +118,7 @@ function handleExtractionSuccess() {
         <!-- Les boutons Suivant -->
         <DsfrButton 
           v-show="currentStep < 3"
-          @click="currentStep++" 
+          @click="goToNextStep" 
           :disabled="currentStep == 2 && !selectedExtractible">
           Suivant
         </DsfrButton>
@@ -125,6 +136,10 @@ function handleExtractionSuccess() {
       @success="handleExtractionSuccess"
     />
     <SuccessModal ref="successModalRef" />
+    <NoExtentModal
+      ref="noExtentModalRef"
+      @continue="currentStep = 2"
+    />
   </div>
 </template>
 <style scoped> 
