@@ -6,6 +6,7 @@ import { storeToRefs } from 'pinia'
 import { createIntersectSQL } from '@/composables/Extractions/useExtractionExtentUtils'
 import { hasNonSpatialFilter } from '@/composables/sqlUtils'
 import { DEFAULT_MAP_SRID } from '@/composables/useMapConstants'
+import { useProjectionSystems } from '@/composables/Extractions/useProjectionSystems'
 import { useCreateExtractionStore } from '@/stores/createExtractionStore'
 
 const props = defineProps<{
@@ -22,7 +23,10 @@ const projection = ref('EPSG:4326')
 const encoding = ref('UTF-8')
 const relations = ref<RelationInput>({})
 const createExtractionStore = useCreateExtractionStore()
-const { extentLayer } = storeToRefs(createExtractionStore)
+const { extentLayer, extent } = storeToRefs(createExtractionStore)
+
+// Projections proposées selon l'emprise (cf. MousePosition de geopf-extensions).
+const { projectionOptions } = useProjectionSystems(extentLayer, extent, projection)
 
 const tables = computed(() => {
     if (!props.extractible) return []
@@ -144,7 +148,7 @@ watch(requestBody, (newValue) => {
                     <div class="fr-col">
                         <DsfrSelect
                             label="Projection"
-                            :options="['EPSG:4326', 'EPSG:3857', 'EPSG:2154']"
+                            :options="projectionOptions"
                             v-model="projection"
                         />
                     </div>
