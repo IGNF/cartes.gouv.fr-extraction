@@ -34,7 +34,7 @@ const onDisconnect = () => logout();
     <CgfrHeader
       class="CgfrHeader header"
       badge-text="Extraction"
-      badge-icon="extraction-badge-icon"
+      badge-icon="fr-icon-extraction-line"
       badge-color="pink-macaron"
       :authenticated="isAuthenticated"
       :user="user"
@@ -99,8 +99,14 @@ body {
   grid-row: footer;
 }
 
+// Icône personnalisée au format DSFR : le préfixe "fr-icon-" lui applique les styles
+// DSFR (taille, alignement), comme pour les icônes natives (le badge de la lib attend ce format)
+.fr-icon-extraction-line::before {
+  -webkit-mask-image: url('../assets/extraction-line.svg');
+  mask-image: url('../assets/extraction-line.svg');
+}
+
 // Contournement en attendant que la lib permette d'intégrer des icons personnalisées
-.fr-header__service-title .extraction-badge-icon::before,
 .CgfrHeader .fr-nav__link[href$="/extraire-une-donnee"]::before {
   content: "";
   display: inline-block;
