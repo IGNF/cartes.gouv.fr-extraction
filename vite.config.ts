@@ -9,7 +9,7 @@ import { defineConfig } from "vite";
 import VueDevTools from "vite-plugin-vue-devtools";
 
 // https://vitejs.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [
     vue(),
     VueDevTools(),
@@ -46,6 +46,10 @@ export default defineConfig({
       ],
     }),
   ],
+  esbuild: {
+    // En build de prod, supprime les logs de debug (console.error / console.warn sont conservés)
+    pure: command === "build" ? ["console.log", "console.debug", "console.info", "console.trace"] : [],
+  },
   base: process.env.BASE_URL || "/extraire-une-donnee/",
   envPrefix: ["VITE_", "IAM_", "ALERTS_", "ANALYTICS_"],
   resolve: {
@@ -54,4 +58,4 @@ export default defineConfig({
     },
     dedupe: ["vue", "pinia", "vue-demi"],
   },
-});
+}));

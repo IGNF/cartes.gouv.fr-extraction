@@ -47,7 +47,10 @@ const hasInputError = ref(false)
 const sqlOperator = computed(() => operatorOptions.find(option => option.simpleSqlOperator === selectedOperator.value)!.operator)
 const requiresValue = computed(() => !['est vide', "n'est pas vide", 'est nul', "n'est pas nul"].includes(selectedOperator.value))
 
-const attributeOptions = computed(() => Object.keys(props.relation.attributes || {}))
+// Les attributs géométriques ne peuvent pas être comparés à une valeur saisie : ils sont exclus des conditions.
+const attributeOptions = computed(() => Object.entries(props.relation.attributes || {})
+	.filter(([, type]) => getSqlDataTypeCategory(type) !== 'sqlGeometry')
+	.map(([name]) => name))
 const selectedDataType = computed(() => props.relation.attributes?.[selectedAttribute.value])
 const filteredOperatorOptions = computed(() => {
 	const category = selectedDataType.value ? getSqlDataTypeCategory(selectedDataType.value) : undefined
