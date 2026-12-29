@@ -10,6 +10,7 @@ import SuccessModal from '@/components/Modals/SuccessModal.vue';
 import { onMounted } from 'vue'
 import { useCreateExtractionStore } from '@/stores/createExtractionStore'
 import { filterExtractiblesByLayerIntersection } from '@/composables/layerUtils'
+import { provideFilterErrors } from '@/composables/useFilterErrors'
 import ChooseSqlParams_v1 from './ChooseSqlParams_v1.vue';
 import { useGetExtractibleByID } from '@/composables/Extractions/Requests/gpfRequests'
 
@@ -41,6 +42,7 @@ watch(currentStep, (newStep, previousStep) => {
 
 const selectedExtractible = ref<Extractible | null>(null)
 const request = ref<ExtractionRequestBody | undefined>(undefined)
+const hasFilterError = provideFilterErrors()
 const nameExtractionModalRef = ref<InstanceType<typeof NameExtractionModal> | null>(null)
 const successModalRef = ref<InstanceType<typeof SuccessModal> | null>(null)
 
@@ -105,7 +107,7 @@ function handleExtractionSuccess() {
         </DsfrButton>
         <DsfrButton 
           v-show="currentStep === 3"
-          :disabled="!request?.inputs?.relations || Object.keys(request.inputs.relations).length === 0"
+          :disabled="hasFilterError || !request?.inputs?.relations || Object.keys(request.inputs.relations).length === 0"
           @click="nameExtractionModalRef?.openModal()">
           Lancer l'extraction
         </DsfrButton>

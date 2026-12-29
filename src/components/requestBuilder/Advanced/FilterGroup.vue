@@ -31,6 +31,10 @@ const logicalOperatorOptions: { label: string, value: logicalOperator }[] = [
 
 const filters = ref<(Filter | FilterGroup)[]>([...model.value.filters])
 
+// Clé stable par élément : sans elle, supprimer une condition réutiliserait son formulaire pour la suivante.
+let nextKey = 0
+const filterKeys = ref(filters.value.map(() => nextKey++))
+
 const canAddFilterGroup = computed(() => props.depth < props.maxDepth)
 
 const selectedLogicalOperator = computed({
@@ -63,6 +67,7 @@ watch(
 
 		isHydrating.value = true
 		filters.value = [...newModel.filters]
+		filterKeys.value = filters.value.map(() => nextKey++)
 
 		await nextTick()
 		isHydrating.value = false
@@ -94,16 +99,19 @@ function updateFilter(index: number, filter: Filter | FilterGroup) {
 
 function addFilter() {
 	filters.value.push(undefined)
+	filterKeys.value.push(nextKey++)
 }
 
 function addFilterGroup(logicalOperator: logicalOperator) {
 	if (!canAddFilterGroup.value) return
 
 	filters.value.push({ logicalOperator, filters: [] })
+	filterKeys.value.push(nextKey++)
 }
 
 function deleteFilter(index: number) {
 	filters.value.splice(index, 1)
+	filterKeys.value.splice(index, 1)
 	updateModel()
 }
 </script>
@@ -136,7 +144,7 @@ function deleteFilter(index: number) {
 		<div class="fr-mt-2w">
 			<div
 				v-for="(filter, index) in filters"
-				:key="index"
+				:key="filterKeys[index]"
 				class="fr-grid-row fr-grid-row--top fr-grid-row--gutters fr-mb-2w"
 			>
 				<div class="fr-col">
