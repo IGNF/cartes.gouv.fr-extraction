@@ -99,15 +99,18 @@ function isSpatialFilter(input: string): boolean {
 /**
  * Retire les filtres d'emprise ajoutés au filtre structuré avant son envoi à l'API.
  * L'enveloppe de parenthèses ajoutée lors de la concaténation est également supprimée.
+ * Les emprises imbriquées, issues d'anciennes relances, sont retirées récursivement.
  *
  * @param input Filtre SQL pouvant combiner filtre utilisateur et filtre spatial.
  * @returns Partie structurée du filtre, ou une chaîne vide si seule l'emprise était présente.
  */
-function removeSpatialFilters(input: string): string {
+export function removeSpatialFilters(input: string): string {
 	const parts = splitTopLevel(input.trim(), 'AND')
 	const structuredParts = parts.filter(part => !isSpatialFilter(part))
 	if (structuredParts.length === parts.length) return input
-	return structuredParts.map(part => hasWrappingParentheses(part) ? part.slice(1, -1).trim() : part).join(' AND ')
+	return removeSpatialFilters(
+		structuredParts.map(part => hasWrappingParentheses(part) ? part.slice(1, -1).trim() : part).join(' AND '),
+	)
 }
 
 /**
@@ -116,7 +119,7 @@ function removeSpatialFilters(input: string): string {
  * @param filter Filtre SQL à examiner.
  * @returns `true` lorsqu'une condition non spatiale subsiste après retrait des `ST_Intersects`.
  */
-export function hasNonSpatialFilter(filter: string): boolean {
+export function hasNonSpatialFilter(filter = ''): boolean {
 	return removeSpatialFilters(filter).trim() !== ''
 }
 
@@ -419,8 +422,9 @@ function filterGroupToString(group: FilterGroup | undefined): string {
 	const content = group.filters
 		.filter((filter): filter is Exclude<Filter, undefined> | FilterGroup => Boolean(filter))
 		.map(filter => (isFilterGroup(filter) ? filterGroupToString(filter) : filterToString(filter)))
+		.filter(Boolean)
 		.join(` ${group.logicalOperator ?? 'AND'} `)
-	return `(${content})`
+	return content ? `(${content})` : ''
 }
 
 function ClauseWhereToFilter(clauseWhere: ClauseWhere | undefined): string {
@@ -445,12 +449,25 @@ export function relationInputFilterToFilter(filter: string): Filter | FilterGrou
 }
 
 /**
+ * Retire la propriété `filters` des relations dont le filtre est vide : l'API d'extraction
+ * refuse une chaîne vide, l'absence de filtre s'exprime par l'absence de la propriété.
+ */
+export function removeEmptyFilters(relations: RelationInput): RelationInput {
+	return Object.fromEntries(
+		Object.entries(relations).map(([table, { filters, ...relation }]) => [
+			table,
+			filters?.trim() ? { ...relation, filters } : relation,
+		]),
+	)
+}
+
+/**
  * Convertit une ClauseWhere (ou un tableau de ClauseWhere, combinées par AND) en RelationInput.
  */
 export function clauseWhereToRelationInput(clauseWhere: ClauseWhere | ClauseWhere[]): RelationInput {
 	const clauses = Array.isArray(clauseWhere) ? clauseWhere : [clauseWhere]
 
-	return clauses.reduce<RelationInput>((relations, clause) => {
+	const relationInput = clauses.reduce<RelationInput>((relations, clause) => {
 		if (!clause) return relations
 
 		relations[clause.table] = {
@@ -459,6 +476,8 @@ export function clauseWhereToRelationInput(clauseWhere: ClauseWhere | ClauseWher
 		}
 		return relations
 	}, {})
+
+	return removeEmptyFilters(relationInput)
 }
 
 /**

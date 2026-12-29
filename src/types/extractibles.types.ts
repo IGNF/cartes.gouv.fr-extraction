@@ -115,5 +115,6 @@ export type createExtractionUnauthorizedErrorResponse = {
 export type RelationInput = {
     [key: string]: {
     attributes: string[];
-    filters: string;
+    /** Clause WHERE. L'API refuse une chaîne vide : sans filtre, la propriété doit être absente. */
+    filters?: string;
 }}

@@ -4,7 +4,7 @@ import ChooseSqlParamsMap from '../Cartes/ChooseSqlParamsMap.vue';
 import { DsfrToggleSwitch } from '@gouvminint/vue-dsfr';
 import { storeToRefs } from 'pinia'
 import { createIntersectSQL } from '@/composables/Extractions/useExtractionExtentUtils'
-import { hasNonSpatialFilter } from '@/composables/sqlUtils'
+import { hasNonSpatialFilter, removeEmptyFilters, removeSpatialFilters } from '@/composables/sqlUtils'
 import { DEFAULT_MAP_SRID } from '@/composables/useMapConstants'
 import { useCreateExtractionStore } from '@/stores/createExtractionStore'
 
@@ -43,20 +43,26 @@ const destinationSrid = computed(() => {
 })
 
 const extentFilter = computed(() => {
-    if (!extentLayer.value || !inExtent.value) return ''
+    if (!extentLayer.value) return ''
     return createIntersectSQL(extentLayer.value, destinationSrid.value)
 })
 
-const withExtentFilter = (filter: string) => {
-    if (!extentFilter.value) return filter
-    if (filter.includes(extentFilter.value)) return filter
+// Sans emprise, il n'y a rien à filtrer : la case est décochée et désactivée.
+const hasExtentFilter = computed(() => extentFilter.value !== '')
+const filterByExtent = computed({
+    get: () => hasExtentFilter.value && inExtent.value,
+    set: (value: boolean) => { inExtent.value = value },
+})
+
+const withExtentFilter = (filter?: string) => {
+    if (!filterByExtent.value) return filter
     if (!filter) return extentFilter.value
 
     return `(${filter}) AND (${extentFilter.value})`
 }
 
 const relationsWithExtentFilter = computed<RelationInput>(() => {
-    return Object.entries(relations.value).reduce<RelationInput>((accumulator, [tableName, relation]) => {
+    const filteredRelations = Object.entries(relations.value).reduce<RelationInput>((accumulator, [tableName, relation]) => {
         accumulator[tableName] = {
             ...relation,
             filters: withExtentFilter(relation.filters),
@@ -64,6 +70,8 @@ const relationsWithExtentFilter = computed<RelationInput>(() => {
 
         return accumulator
     }, {})
+
+    return removeEmptyFilters(filteredRelations)
 })
 
 onMounted(() => {
@@ -87,7 +95,14 @@ watch(
     });
     format.value = newModel.inputs?.format ?? 'GPKG'
     projection.value = newModel.inputs?.srs ?? 'EPSG:4326'
-    relations.value = newModel.inputs?.relations ?? {}
+    // Le filtre d'emprise reçu est retiré : il est recalculé à partir de l'emprise courante,
+    // qui a pu être modifiée ou supprimée depuis.
+    relations.value = removeEmptyFilters(Object.fromEntries(
+        Object.entries(newModel.inputs?.relations ?? {}).map(([tableName, relation]) => [
+            tableName,
+            { ...relation, filters: removeSpatialFilters(relation.filters ?? '') },
+        ]),
+    ))
     // Si des filtres sont présents dans les relations
     // et qu'ils ne correspondent pas uniquement au filtre d'emprise,
     // alors on active les paramètres avancés.
@@ -160,7 +175,8 @@ watch(requestBody, (newValue) => {
                     <div class="fr-col">
                       <DsfrCheckbox 
                         label="Ne conserver que les objets situés dans l'emprise. "
-                        v-model="inExtent"
+                        v-model="filterByExtent"
+                        :disabled="!hasExtentFilter"
                         name="inExtent"
                         value="inExtent"/>
                     </div>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { DsfrAccordion, DsfrAccordionsGroup, DsfrButton } from '@gouvminint/vue-dsfr'
 import type { ExtractibleRelation, RelationInput } from '@/types/extractibles.types'
+import { removeEmptyFilters } from '@/composables/sqlUtils'
 import TableAttributeSelector from './Advanced/TableAttributeSelector.vue'
 
 type TableParams = Record<string, { attributes: string[] }>
@@ -23,12 +24,12 @@ const selectedTableName = computed(() => Object.keys(tableParams.value)[0] || ''
 watch([tableParams, filters], () => {
 	const tableName = selectedTableName.value
 	if (!tableName) return
-	model.value = {
+	model.value = removeEmptyFilters({
 		[tableName]: {
 			attributes: tableParams.value[tableName]?.attributes ?? [],
 			filters: filters.value.filter(Boolean).join(' AND '),
 		},
-	}
+	})
 }, { deep: true })
 
 const addFilter = () => {
