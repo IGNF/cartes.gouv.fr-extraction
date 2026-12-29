@@ -7,6 +7,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AdvancedRequestAccordion: typeof import('./components/requestBuilder/Advanced/AdvancedRequestAccordion.vue')['default']
     AdvancedRequestBuilder: typeof import('./components/requestBuilder/Advanced/AdvancedRequestBuilder.vue')['default']
     AdvancedRequestForm: typeof import('./components/requestBuilder/Advanced/AdvancedRequestForm.vue')['default']
     Alert: typeof import('./components/alerts/Alert.vue')['default']

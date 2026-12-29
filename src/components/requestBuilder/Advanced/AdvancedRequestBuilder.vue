@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { DsfrAccordion, DsfrAccordionsGroup, DsfrButton } from '@gouvminint/vue-dsfr'
+import { DsfrButton } from '@gouvminint/vue-dsfr'
 import type { ExtractibleRelation, RelationInput } from '@/types/extractibles.types'
 import type { ClauseWhere } from '@/types/sql.types'
 import { clauseWhereToRelationInput, relationInputToClauseWhere } from '@/composables/sqlUtils'
-import AdvancedRequestForm from './AdvancedRequestForm.vue'
+import AdvancedRequestAccordion from './AdvancedRequestAccordion.vue'
 
 const props = withDefaults(defineProps<{
 	relations: ExtractibleRelation[]
@@ -16,7 +16,11 @@ const model = defineModel<RelationInput>({ required: true, default: () => ({}) }
 const defaultClause = (): ClauseWhere => undefined
 
 const items = ref<ClauseWhere[]>([defaultClause()])
-const activeAccordion = ref(-1)
+
+// Clé stable par requête : sans elle, supprimer une requête réutiliserait son formulaire pour la suivante.
+let nextKey = 0
+const clauseKeys = ref(items.value.map(() => nextKey++))
+const expandedKey = ref<number>()
 
 const initModel = ref<RelationInput | undefined>(model.value)
 const isHydrating = ref(false)
@@ -45,7 +49,8 @@ watch(
 		isHydrating.value = true
 		const clauses = relationInputToClauseWhere(newModel)
 		items.value = clauses.length ? clauses : [defaultClause()]
-		activeAccordion.value = -1
+		clauseKeys.value = items.value.map(() => nextKey++)
+		expandedKey.value = undefined
 
 		await nextTick()
 		isHydrating.value = false
@@ -61,18 +66,14 @@ watch(items, () => {
 
 
 function addClause() {
+	expandedKey.value = nextKey++
 	items.value.push(defaultClause())
-	activeAccordion.value = items.value.length - 1
+	clauseKeys.value.push(expandedKey.value)
 }
 
 function deleteClause(index: number) {
 	items.value.splice(index, 1)
-	activeAccordion.value = -1
-}
-
-function getClauseTitle(index: number) {
-	const tableName = items.value[index]?.table
-	return tableName ? `Condition sur ${tableName}` : 'Veuillez sélectionner une table'
+	clauseKeys.value.splice(index, 1)
 }
 </script>
 
@@ -87,66 +88,17 @@ function getClauseTitle(index: number) {
 			/>
 		</div>
 		<div class="fr-col-12">
-			<DsfrAccordionsGroup v-model="activeAccordion">
-				<DsfrAccordion
-					v-for="(_, index) in items"
-					:key="`clause-${index}`"
-					class="advanced-request-builder__accordion"
-				>
-					<template #title>
-						<span class="advanced-request-builder__accordion-title">
-							<span>{{ getClauseTitle(index) }}</span>
-							<span
-								class="advanced-request-builder__delete-button fr-icon-delete-bin-line"
-								role="button"
-								tabindex="0"
-								aria-label="Supprimer la condition"
-								@click.stop.prevent="deleteClause(index)"
-								@keydown.enter.stop.prevent="deleteClause(index)"
-								@keydown.space.stop.prevent="deleteClause(index)"
-							/>
-						</span>
-					</template>
-					<AdvancedRequestForm
-						:relations="relations"
-						v-model="items[index]"
-					/>
-				</DsfrAccordion>
-			</DsfrAccordionsGroup>
+			<div class="fr-accordions-group">
+				<AdvancedRequestAccordion
+					v-for="(key, index) in clauseKeys"
+					:key="key"
+					v-model="items[index]"
+					:relations="relations"
+					:expanded="key === expandedKey"
+					@update:expanded="expandedKey = $event ? key : undefined"
+					@delete="deleteClause(index)"
+				/>
+			</div>
 		</div>
 	</div>
 </template>
-
-<style scoped>
-.advanced-request-builder__accordion > :deep([id^="accordion-v"]) {
-	margin-left: 0;
-	margin-right: 0;
-	border-left: 1px solid var(--border-action-high-blue-france);
-	border-right: 1px solid var(--border-action-high-blue-france);
-	border-bottom: 1px solid var(--border-action-high-blue-france);
-}
-
-.advanced-request-builder__accordion-title {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 1rem;
-	width: 100%;
-}
-
-.advanced-request-builder__delete-button {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	flex: 0 0 auto;
-	margin-right: 1rem;
-	width: 2rem;
-	height: 2rem;
-	color: var(--text-action-high-blue-france);
-}
-
-.advanced-request-builder__delete-button:focus-visible {
-	outline: 2px solid var(--border-action-high-blue-france);
-	outline-offset: 2px;
-}
-</style>
