@@ -1,14 +1,58 @@
 import { describe, expect, it } from 'vitest'
-import { clauseWhereToRelationInput, hasNonSpatialFilter, relationInputFilterToFilter, relationInputToClauseWhere } from './sqlUtils'
+import { clauseWhereToRelationInput, hasNonSpatialFilter, relationInputFilterToFilter, relationInputToClauseWhere, removeEmptyFilters, removeSpatialFilters } from './sqlUtils'
 
 const spatialFilter = `ST_Intersects(geometrie, ST_SetSRID(ST_GeomFromGeoJSON('{"type":"Polygon","coordinates":[]}'), 2154))`
 
 describe('hasNonSpatialFilter', () => {
 	it('détecte uniquement les conditions autres que les filtres spatiaux', () => {
+		expect(hasNonSpatialFilter(undefined)).toBe(false)
 		expect(hasNonSpatialFilter('')).toBe(false)
 		expect(hasNonSpatialFilter(`(${spatialFilter})`)).toBe(false)
 		expect(hasNonSpatialFilter("nombre_d_etages = '2'")).toBe(true)
 		expect(hasNonSpatialFilter(`((nombre_d_etages = '2')) AND (${spatialFilter})`)).toBe(true)
+	})
+})
+
+describe('removeSpatialFilters', () => {
+	it.each([
+		['', ''],
+		["nom = 'A'", "nom = 'A'"],
+		[spatialFilter, ''],
+		[`(nom = 'A') AND (${spatialFilter})`, "nom = 'A'"],
+		[`((nom = 'A' OR nom = 'B')) AND (${spatialFilter})`, "(nom = 'A' OR nom = 'B')"],
+		[`((nom = 'A') AND (${spatialFilter})) AND (${spatialFilter})`, "nom = 'A'"],
+	])('%s', (input, expected) => {
+		expect(removeSpatialFilters(input)).toBe(expected)
+	})
+})
+
+describe('removeEmptyFilters', () => {
+	it('retire uniquement les filtres vides', () => {
+		expect(removeEmptyFilters({
+			vide: { attributes: ['a'], filters: '' },
+			espaces: { attributes: ['b'], filters: '  ' },
+			absent: { attributes: ['c'] },
+			rempli: { attributes: ['d'], filters: 'd = 1' },
+		})).toStrictEqual({
+			vide: { attributes: ['a'] },
+			espaces: { attributes: ['b'] },
+			absent: { attributes: ['c'] },
+			rempli: { attributes: ['d'], filters: 'd = 1' },
+		})
+	})
+})
+
+describe('clauseWhereToRelationInput', () => {
+	it.each([
+		['sans filtre', undefined],
+		['avec un groupe vide', { logicalOperator: 'AND' as const, filters: [] }],
+		['avec un groupe ne contenant que des éléments vides', {
+			logicalOperator: 'AND' as const,
+			filters: [undefined, { logicalOperator: 'OR' as const, filters: [] }],
+		}],
+	])('omet filters %s', (_, filter) => {
+		expect(clauseWhereToRelationInput({ table: 'buildings', exportedAttributes: ['name'], filter }))
+			.toStrictEqual({ buildings: { attributes: ['name'] } })
 	})
 })
 

@@ -2,6 +2,7 @@
 import { DsfrSelect } from '@gouvminint/vue-dsfr'
 import SqlInput from './SqlInput.vue'
 import { formatValue, parseSqlList } from '@/composables/sqlUtils'
+import { useFilterError } from '@/composables/useFilterErrors'
 import type { ExtractibleRelation } from '@/types/extractibles.types'
 import { getSqlDataTypeCategory, type Filter, type Operator } from '@/types/sql.types'
 import type { simpleSqlOperator } from '@/types/UITypes'
@@ -46,8 +47,13 @@ const hasInputError = ref(false)
 
 const sqlOperator = computed(() => operatorOptions.find(option => option.simpleSqlOperator === selectedOperator.value)!.operator)
 const requiresValue = computed(() => !['est vide', "n'est pas vide", 'est nul', "n'est pas nul"].includes(selectedOperator.value))
+const isInvalid = computed(() => requiresValue.value && hasInputError.value)
+useFilterError(isInvalid)
 
-const attributeOptions = computed(() => Object.keys(props.relation.attributes || {}))
+// Les attributs géométriques ne peuvent pas être comparés à une valeur saisie : ils sont exclus des conditions.
+const attributeOptions = computed(() => Object.entries(props.relation.attributes || {})
+	.filter(([, type]) => getSqlDataTypeCategory(type) !== 'sqlGeometry')
+	.map(([name]) => name))
 const selectedDataType = computed(() => props.relation.attributes?.[selectedAttribute.value])
 const filteredOperatorOptions = computed(() => {
 	const category = selectedDataType.value ? getSqlDataTypeCategory(selectedDataType.value) : undefined
@@ -112,10 +118,7 @@ watch(
 watch(
 	initModel,
 	async (newModel) => {
-		const currentFilter = selectedAttribute.value
-			? buildFilter(selectedAttribute.value, selectedOperator.value, attributeValue.value)
-			: undefined
-		if (JSON.stringify(currentFilter) === JSON.stringify(newModel)) return
+		if (JSON.stringify(currentFilter()) === JSON.stringify(newModel)) return
 
 		isHydrating.value = true
 		selectedAttribute.value = newModel?.attribute ?? ''
@@ -163,17 +166,16 @@ function buildFilter(attribute: string, simpleOperator: simpleSqlOperator, rawVa
 	return { attribute, operator, value: rawValue }
 }
 
+/** Filtre correspondant à la saisie, ou `undefined` si elle est incomplète ou en erreur. */
+function currentFilter(): Filter {
+	if (!selectedAttribute.value || isInvalid.value) return undefined
+	return buildFilter(selectedAttribute.value, selectedOperator.value, attributeValue.value)
+}
+
 watch([selectedAttribute, selectedOperator, attributeValue, hasInputError], () => {
 	if (isHydrating.value) return
 
-	if (!selectedAttribute.value) {
-		model.value = undefined
-		return
-	}
-
-	if (requiresValue.value && hasInputError.value) return
-
-	model.value = buildFilter(selectedAttribute.value, selectedOperator.value, attributeValue.value)
+	model.value = currentFilter()
 }, { flush: 'post' })
 </script>
 

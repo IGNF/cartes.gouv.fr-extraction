@@ -84,7 +84,7 @@ watch([selectedTable, selectedAttributes], () => {
 	<div class="fr-grid-row fr-grid-row--gutters">
 		<div class="fr-col-12 fr-col-md-6">
 			<DsfrSelect
-				label="Table à filter"
+				label="Table à filtrer"
 				:options="tableOptions"
 				v-model="selectedTable"
 			/>

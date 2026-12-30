@@ -65,7 +65,6 @@ watch(selectedTableNames, () => {
 
 		accumulator[tableName] = {
 			attributes: Object.keys(relation.attributes || {}),
-			filters: '',
 		}
 
 		return accumulator

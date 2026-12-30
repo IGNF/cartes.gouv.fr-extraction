@@ -56,7 +56,7 @@ defineExpose(modalInterface)
 		@close="closeModal"
 	>
 		<p class="fr-text--sm fr-mb-2w">
-			Sélectionnez une options
+			Sélectionnez une option
 		</p>
 
 		<DsfrRadioButtonSet

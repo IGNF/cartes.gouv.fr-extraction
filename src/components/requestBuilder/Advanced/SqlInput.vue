@@ -74,7 +74,7 @@ const operatorError = computed(() => {
 
 function validateValue(rawValue: string): string | undefined {
 	const value = rawValue.trim()
-	if (!value) return undefined
+	if (!value) return isNumberComparison.value ? 'Saisissez une valeur.' : undefined
 
 	switch (category.value) {
 		case 'sqlNumber':

@@ -4,6 +4,7 @@ import type { ExtractionRequestBody, createExtractionResponse } from "@/types/ex
 import type { HistoricFileContent } from "@/types/historique.types";
 import { isExtractionErrorResponse } from '@/composables/Extractions/Requests/gpfRequests'
 import { useCreateHistoricDocument, useDeleteExtractionHistoricDocument } from "./historicRequests";
+import { removeEmptyFilters } from '@/composables/sqlUtils'
 import { useCreateExtractionStore } from '@/stores/createExtractionStore'
 import { useRouter } from 'vue-router'
 
@@ -27,9 +28,18 @@ export async function useCreateExtraction(
 
   requestBody.outputs.jobName = extractionName
 
+  // Les paramètres relancés depuis l'historique peuvent encore contenir des filtres vides.
+  const params: ExtractionRequestBody = {
+    ...requestBody,
+    inputs: {
+      ...requestBody.inputs,
+      relations: removeEmptyFilters(requestBody.inputs.relations),
+    },
+  }
+
   let response: createExtractionResponse
   try {
-    const createResult = await useCreateExtractionRequest(requestBody, processID)
+    const createResult = await useCreateExtractionRequest(params, processID)
     if (isExtractionErrorResponse(createResult)) {
       return new Error(createResult.detail || createResult.title || 'Erreur lors de la création du job d\'extraction.')
     }
@@ -49,7 +59,7 @@ export async function useCreateExtraction(
   const historicContent: HistoricFileContent = {
     jobID: response.jobID,
     name: extractionName,
-    params: requestBody,
+    params,
     uuidStoredData: processID
   }
 
